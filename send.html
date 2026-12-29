@@ -159,10 +159,13 @@ const T = {
     {k:'host', t:'host', ph:'http://sunucu veya 192.168.1.50', req:true},
     {k:'port', t:'port', ph:'32400', num:true},
     {k:'token', t:'token', ph:'X-Plex-Token', req:true}]},
+  epg:      {label:'EPG (XMLTV)', fields:[
+    {k:'name', t:'name', ph:'EPG Kaynağı'},
+    {k:'url', t:'epg_url', ph:'http://…/epg.xml veya .gz', req:true}]},
 };
 
 const L = {
-  name:'Kaynak Adı', m3u_url:'M3U URL', host:'Sunucu / Host',
+  name:'Kaynak Adı', m3u_url:'M3U URL', epg_url:'EPG URL', host:'Sunucu / Host',
   user:'Kullanıcı Adı', pass:'Şifre', portal:'Portal URL',
   mac:'MAC Adresi', login_opt:'Login (opsiyonel)', pass_opt:'Şifre (opsiyonel)',
   user_opt:'Kullanıcı (opsiyonel)', port:'Port', token:'Token',
@@ -172,7 +175,7 @@ const L = {
   err_net:'Bağlantı hatası — tekrar deneyin.',
 };
 if (!TR) Object.assign(L, {
-  name:'Source Name', m3u_url:'M3U URL', host:'Server / Host',
+  name:'Source Name', m3u_url:'M3U URL', epg_url:'EPG URL', host:'Server / Host',
   user:'Username', pass:'Password', portal:'Portal URL',
   mac:'MAC Address', login_opt:'Login (optional)', pass_opt:'Password (optional)',
   user_opt:'Username (optional)', port:'Port', token:'Token',
