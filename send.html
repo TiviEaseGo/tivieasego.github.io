@@ -123,67 +123,109 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
-const TR = navigator.language && navigator.language.toLowerCase().startsWith('tr');
+// — Çok dilli sözlük: 24 dil, tarayıcı diline göre otomatik —
+const LANG = (navigator.language || 'en').toLowerCase().split('-')[0];
+
+const I18N = {
+tr:{ui:{title:"— Cihaza Gönder",subtitle:"Televizyonunuzda gösterilen 6 haneli kodu girin, liste bilgilerini doldurun ve cihaza gönderin — TV'deki form anında dolar.",code_label:"TV'de gösterilen kod",type_label:"Liste türü seçin",form_label:"Bilgileri girin",connect:"Bağlan",send:"Cihaza Gönder",sent_ok:"Gönderildi! Bilgiler TV'deki forma dolduruldu.",sent_hint:"TV'de \"Onayla\"ya basarak listeyi kaydedin.",again:"Başka kod ile gönder",left:"Kalan süre: ~{m} dk"},
+L:{name:"Kaynak Adı",m3u_url:"M3U URL",epg_url:"EPG URL",host:"Sunucu / Host",user:"Kullanıcı Adı",pass:"Şifre",portal:"Portal URL",mac:"MAC Adresi",port:"Port",token:"Token",pvr_type:"Tuner Türü",smart:"Akıllı grup ayrıştırma",opt:"(opsiyonel)",def:"(varsayılan)",err_code:"Kod geçersiz veya süresi dolmuş.",err_req:"Lütfen zorunlu alanları doldurun.",err_net:"Bağlantı hatası — tekrar deneyin."}},
+en:{ui:{title:"— Send to Device",subtitle:"Enter the 6-digit code shown on your TV, fill in the playlist details and send — the form on the TV fills instantly.",code_label:"Code shown on TV",type_label:"Select list type",form_label:"Enter details",connect:"Connect",send:"Send to Device",sent_ok:"Sent! The fields on the TV were filled.",sent_hint:"Press \"Confirm\" on the TV to save the list.",again:"Send another code",left:"Time left: ~{m} min"},
+L:{name:"Source Name",m3u_url:"M3U URL",epg_url:"EPG URL",host:"Server / Host",user:"Username",pass:"Password",portal:"Portal URL",mac:"MAC Address",port:"Port",token:"Token",pvr_type:"Tuner Type",smart:"Smart group parsing",opt:"(optional)",def:"(default)",err_code:"Invalid or expired code.",err_req:"Please fill the required fields.",err_net:"Connection error — please retry."}},
+de:{ui:{title:"— An Gerät senden",subtitle:"Geben Sie den 6-stelligen Code ein, der auf Ihrem Fernseher angezeigt wird, füllen Sie die Listendaten aus und senden Sie — das Formular auf dem TV wird sofort ausgefüllt.",code_label:"Auf dem TV angezeigter Code",type_label:"Listentyp wählen",form_label:"Daten eingeben",connect:"Verbinden",send:"An Gerät senden",sent_ok:"Gesendet! Die Felder auf dem TV wurden ausgefüllt.",sent_hint:"Auf dem TV \"Bestätigen\" drücken, um die Liste zu speichern.",again:"Weiteren Code senden",left:"Verbleibend: ~{m} Min."},
+L:{name:"Quellname",m3u_url:"M3U-URL",epg_url:"EPG-URL",host:"Server / Host",user:"Benutzername",pass:"Passwort",portal:"Portal-URL",mac:"MAC-Adresse",port:"Port",token:"Token",pvr_type:"Tuner-Typ",smart:"Intelligentes Gruppen-Parsing",opt:"(optional)",def:"(Standard)",err_code:"Ungültiger oder abgelaufener Code.",err_req:"Bitte die Pflichtfelder ausfüllen.",err_net:"Verbindungsfehler — bitte erneut versuchen."}},
+fr:{ui:{title:"— Envoyer à l'appareil",subtitle:"Saisissez le code à 6 chiffres affiché sur votre TV, remplissez les informations de la liste et envoyez — le formulaire sur la TV se remplit aussitôt.",code_label:"Code affiché sur la TV",type_label:"Choisir le type de liste",form_label:"Saisir les informations",connect:"Connexion",send:"Envoyer à l'appareil",sent_ok:"Envoyé ! Les champs de la TV ont été remplis.",sent_hint:"Sur la TV, appuyez sur « Confirmer » pour enregistrer la liste.",again:"Envoyer un autre code",left:"Temps restant : ~{m} min"},
+L:{name:"Nom de la source",m3u_url:"URL M3U",epg_url:"URL EPG",host:"Serveur / Hôte",user:"Nom d'utilisateur",pass:"Mot de passe",portal:"URL du portail",mac:"Adresse MAC",port:"Port",token:"Jeton",pvr_type:"Type de tuner",smart:"Analyse intelligente des groupes",opt:"(facultatif)",def:"(par défaut)",err_code:"Code invalide ou expiré.",err_req:"Veuillez remplir les champs obligatoires.",err_net:"Erreur de connexion — veuillez réessayer."}},
+es:{ui:{title:"— Enviar al dispositivo",subtitle:"Introduce el código de 6 dígitos que aparece en tu TV, rellena los datos de la lista y envía: el formulario de la TV se rellena al instante.",code_label:"Código mostrado en la TV",type_label:"Elige el tipo de lista",form_label:"Introduce los datos",connect:"Conectar",send:"Enviar al dispositivo",sent_ok:"¡Enviado! Los campos de la TV se rellenaron.",sent_hint:"En la TV pulsa «Confirmar» para guardar la lista.",again:"Enviar otro código",left:"Tiempo restante: ~{m} min"},
+L:{name:"Nombre de la fuente",m3u_url:"URL M3U",epg_url:"URL EPG",host:"Servidor / Host",user:"Usuario",pass:"Contraseña",portal:"URL del portal",mac:"Dirección MAC",port:"Puerto",token:"Token",pvr_type:"Tipo de sintonizador",smart:"Análisis inteligente de grupos",opt:"(opcional)",def:"(predeterminado)",err_code:"Código no válido o caducado.",err_req:"Rellena los campos obligatorios.",err_net:"Error de conexión — inténtalo de nuevo."}},
+it:{ui:{title:"— Invia al dispositivo",subtitle:"Inserisci il codice a 6 cifre mostrato sulla TV, compila i dati della lista e invia: il modulo sulla TV si compila all'istante.",code_label:"Codice mostrato sulla TV",type_label:"Seleziona il tipo di lista",form_label:"Inserisci i dati",connect:"Connetti",send:"Invia al dispositivo",sent_ok:"Inviato! I campi sulla TV sono stati compilati.",sent_hint:"Sulla TV premi «Conferma» per salvare la lista.",again:"Invia un altro codice",left:"Tempo rimanente: ~{m} min"},
+L:{name:"Nome sorgente",m3u_url:"URL M3U",epg_url:"URL EPG",host:"Server / Host",user:"Nome utente",pass:"Password",portal:"URL del portale",mac:"Indirizzo MAC",port:"Porta",token:"Token",pvr_type:"Tipo di sintonizzatore",smart:"Analisi intelligente dei gruppi",opt:"(opzionale)",def:"(predefinito)",err_code:"Codice non valido o scaduto.",err_req:"Compila i campi obbligatori.",err_net:"Errore di connessione — riprova."}},
+pt:{ui:{title:"— Enviar ao dispositivo",subtitle:"Introduza o código de 6 dígitos mostrado na sua TV, preencha os dados da lista e envie — o formulário na TV é preenchido de imediato.",code_label:"Código mostrado na TV",type_label:"Escolha o tipo de lista",form_label:"Introduza os dados",connect:"Ligar",send:"Enviar ao dispositivo",sent_ok:"Enviado! Os campos da TV foram preenchidos.",sent_hint:"Na TV, prima «Confirmar» para guardar a lista.",again:"Enviar outro código",left:"Tempo restante: ~{m} min"},
+L:{name:"Nome da fonte",m3u_url:"URL M3U",epg_url:"URL EPG",host:"Servidor / Host",user:"Nome de utilizador",pass:"Palavra-passe",portal:"URL do portal",mac:"Endereço MAC",port:"Porta",token:"Token",pvr_type:"Tipo de sintonizador",smart:"Análise inteligente de grupos",opt:"(opcional)",def:"(predefinição)",err_code:"Código inválido ou expirado.",err_req:"Preencha os campos obrigatórios.",err_net:"Erro de ligação — tente novamente."}},
+nl:{ui:{title:"— Naar apparaat sturen",subtitle:"Voer de 6-cijferige code in die op je tv wordt weergegeven, vul de lijstgegevens in en verstuur — het formulier op de tv wordt direct ingevuld.",code_label:"Op tv weergegeven code",type_label:"Kies het lijsttype",form_label:"Gegevens invoeren",connect:"Verbinden",send:"Naar apparaat sturen",sent_ok:"Verzonden! De velden op de tv zijn ingevuld.",sent_hint:"Druk op de tv op \"Bevestigen\" om de lijst op te slaan.",again:"Andere code sturen",left:"Resterend: ~{m} min"},
+L:{name:"Brornaam",m3u_url:"M3U-URL",epg_url:"EPG-URL",host:"Server / Host",user:"Gebruikersnaam",pass:"Wachtwoord",portal:"Portal-URL",mac:"MAC-adres",port:"Poort",token:"Token",pvr_type:"Tunertype",smart:"Slimme groepsparser",opt:"(optioneel)",def:"(standaard)",err_code:"Ongeldige of verlopen code.",err_req:"Vul de verplichte velden in.",err_net:"Verbindingsfout — probeer opnieuw."}},
+pl:{ui:{title:"— Wyślij na urządzenie",subtitle:"Wpisz 6-cyfrowy kod wyświetlany na telewizorze, wypełnij dane listy i wyślij — formularz na telewizorze wypełni się od razu.",code_label:"Kod wyświetlany na telewizorze",type_label:"Wybierz typ listy",form_label:"Wpisz dane",connect:"Połącz",send:"Wyślij na urządzenie",sent_ok:"Wysłano! Pola na telewizorze zostały wypełnione.",sent_hint:"Na telewizorze naciśnij \"Zatwierdź\", aby zapisać listę.",again:"Wyślij inny kod",left:"Pozostało: ~{m} min"},
+L:{name:"Nazwa źródła",m3u_url:"URL M3U",epg_url:"URL EPG",host:"Serwer / Host",user:"Nazwa użytkownika",pass:"Hasło",portal:"URL portalu",mac:"Adres MAC",port:"Port",token:"Token",pvr_type:"Typ tunera",smart:"Inteligentne parsowanie grup",opt:"(opcjonalnie)",def:"(domyślny)",err_code:"Nieprawidłowy lub wygasły kod.",err_req:"Wypełnij wymagane pola.",err_net:"Błąd połączenia — spróbuj ponownie."}},
+cs:{ui:{title:"— Odeslat do zařízení",subtitle:"Zadejte 6místný kód zobrazený na TV, vyplňte údaje seznamu a odešlete — formulář na TV se okamžitě vyplní.",code_label:"Kód zobrazený na TV",type_label:"Vyberte typ seznamu",form_label:"Zadejte údaje",connect:"Připojit",send:"Odeslat do zařízení",sent_ok:"Odesláno! Pole na TV byla vyplněna.",sent_hint:"Na TV stiskněte \"Potvrdit\" pro uložení seznamu.",again:"Odeslat další kód",left:"Zbývá: ~{m} min"},
+L:{name:"Název zdroje",m3u_url:"URL M3U",epg_url:"URL EPG",host:"Server / Host",user:"Uživatelské jméno",pass:"Heslo",portal:"URL portálu",mac:"MAC adresa",port:"Port",token:"Token",pvr_type:"Typ tuneru",smart:"Inteligentní parsování skupin",opt:"(nepovinné)",def:"(výchozí)",err_code:"Neplatný nebo vypršený kód.",err_req:"Vyplňte povinná pole.",err_net:"Chyba připojení — zkuste znovu."}},
+ru:{ui:{title:"— Отправить на устройство",subtitle:"Введите 6-значный код, показанный на телевизоре, заполните данные списка и отправьте — форма на ТВ заполнится мгновенно.",code_label:"Код, показанный на ТВ",type_label:"Выберите тип списка",form_label:"Введите данные",connect:"Подключить",send:"Отправить на устройство",sent_ok:"Отправлено! Поля на ТВ заполнены.",sent_hint:"На ТВ нажмите «Подтвердить», чтобы сохранить список.",again:"Отправить другой код",left:"Осталось: ~{m} мин"},
+L:{name:"Имя источника",m3u_url:"URL M3U",epg_url:"URL EPG",host:"Сервер / Хост",user:"Имя пользователя",pass:"Пароль",portal:"URL портала",mac:"MAC-адрес",port:"Порт",token:"Токен",pvr_type:"Тип тюнера",smart:"Умный разбор групп",opt:"(необязательно)",def:"(по умолчанию)",err_code:"Неверный или просроченный код.",err_req:"Заполните обязательные поля.",err_net:"Ошибка соединения — повторите."}},
+uk:{ui:{title:"— Надіслати на пристрій",subtitle:"Введіть 6-значний код, показаний на телевізорі, заповніть дані списку й надішліть — форма на ТВ заповниться миттєво.",code_label:"Код, показаний на ТВ",type_label:"Оберіть тип списку",form_label:"Введіть дані",connect:"Під'єднати",send:"Надіслати на пристрій",sent_ok:"Надіслано! Поля на ТВ заповнено.",sent_hint:"На ТВ натисніть «Підтвердити», щоб зберегти список.",again:"Надіслати інший код",left:"Залишилось: ~{m} хв"},
+L:{name:"Ім'я джерела",m3u_url:"URL M3U",epg_url:"URL EPG",host:"Сервер / Хост",user:"Ім'я користувача",pass:"Пароль",portal:"URL порталу",mac:"MAC-адреса",port:"Порт",token:"Токен",pvr_type:"Тип тюнера",smart:"Розумний розбір груп",opt:"(необов'язково)",def:"(типове)",err_code:"Недійсний або протермінований код.",err_req:"Заповніть обов'язкові поля.",err_net:"Помилка з'єднання — повторіть."}},
+az:{ui:{title:"— Cihaza göndər",subtitle:"Televizorunuzda göstərilən 6 rəqəmli kodu daxil edin, siyahı məlumatlarını doldurun və göndərin — TV-dəki forma dərhal dolar.",code_label:"TV-də göstərilən kod",type_label:"Siyahı növünü seçin",form_label:"Məlumatları daxil edin",connect:"Bağlan",send:"Cihaza göndər",sent_ok:"Göndərildi! TV-dəki sahələr dolduruldu.",sent_hint:"Siyahını saxlamaq üçün TV-də «Təsdiqlə» basın.",again:"Başqa kod göndər",left:"Qalan vaxt: ~{m} dəq"},
+L:{name:"Mənbə adı",m3u_url:"M3U URL",epg_url:"EPG URL",host:"Server / Host",user:"İstifadəçi adı",pass:"Şifrə",portal:"Portal URL",mac:"MAC ünvanı",port:"Port",token:"Token",pvr_type:"Tuner növü",smart:"Ağıllı qrup təhlili",opt:"(istəyə bağlı)",def:"(standart)",err_code:"Kod yanlışdır və ya müddəti bitib.",err_req:"Zəhmət olmasa məcburi sahələri doldurun.",err_net:"Bağlantı xətası — yenidən cəhd edin."}},
+ar:{ui:{title:"— إرسال إلى الجهاز",subtitle:"أدخل الرمز المكوّن من 6 أرقام الظاهر على التلفاز، واملأ بيانات القائمة ثم أرسل — يمتلئ النموذج على التلفاز فورًا.",code_label:"الرمز الظاهر على التلفاز",type_label:"اختر نوع القائمة",form_label:"أدخل البيانات",connect:"اتصال",send:"إرسال إلى الجهاز",sent_ok:"تم الإرسال! تم ملء الحقول على التلفاز.",sent_hint:"على التلفاز اضغط «تأكيد» لحفظ القائمة.",again:"إرسال رمز آخر",left:"الوقت المتبقي: ~{m} د"},
+L:{name:"اسم المصدر",m3u_url:"رابط M3U",epg_url:"رابط EPG",host:"الخادم / المضيف",user:"اسم المستخدم",pass:"كلمة المرور",portal:"رابط البوابة",mac:"عنوان MAC",port:"المنفذ",token:"الرمز المميز",pvr_type:"نوع الموّالف",smart:"تحليل المجموعات الذكي",opt:"(اختياري)",def:"(افتراضي)",err_code:"رمز غير صالح أو منتهي الصلاحية.",err_req:"يرجى ملء الحقول المطلوبة.",err_net:"خطأ في الاتصال — حاول مرة أخرى."}},
+fa:{ui:{title:"— ارسال به دستگاه",subtitle:"کد ۶ رقمی نمایش‌داده‌شده روی تلویزیون را وارد کنید، اطلاعات فهرست را پر کرده و ارسال کنید — فرم روی تلویزیون بلافاصله پر می‌شود.",code_label:"کد نمایش‌داده‌شده روی تلویزیون",type_label:"نوع فهرست را انتخاب کنید",form_label:"اطلاعات را وارد کنید",connect:"اتصال",send:"ارسال به دستگاه",sent_ok:"ارسال شد! فیلدهای روی تلویزیون پر شدند.",sent_hint:"روی تلویزیون «تأیید» را بزنید تا فهرست ذخیره شود.",again:"ارسال کد دیگر",left:"زمان باقی‌مانده: ~{m} دقیقه"},
+L:{name:"نام منبع",m3u_url:"نشانی M3U",epg_url:"نشانی EPG",host:"سرور / میزبان",user:"نام کاربری",pass:"گذرواژه",portal:"نشانی پرتال",mac:"نشانی MAC",port:"پورت",token:"توکن",pvr_type:"نوع تیونر",smart:"تجزیه هوشمند گروه",opt:"(اختیاری)",def:"(پیش‌فرض)",err_code:"کد نامعتبر یا منقضی است.",err_req:"لطفاً فیلدهای الزامی را پر کنید.",err_net:"خطای اتصال — دوباره تلاش کنید."}},
+hi:{ui:{title:"— डिवाइस पर भेजें",subtitle:"अपने TV पर दिखाया गया 6-अंकों का कोड दर्ज करें, सूची विवरण भरें और भेजें — TV पर फ़ॉर्म तुरंत भर जाता है।",code_label:"TV पर दिखाया गया कोड",type_label:"सूची का प्रकार चुनें",form_label:"विवरण दर्ज करें",connect:"कनेक्ट करें",send:"डिवाइस पर भेजें",sent_ok:"भेजा गया! TV के फ़ील्ड भर दिए गए।",sent_hint:"सूची सहेजने के लिए TV पर \"पुष्टि करें\" दबाएँ।",again:"दूसरा कोड भेजें",left:"शेष समय: ~{m} मि"},
+L:{name:"स्रोत नाम",m3u_url:"M3U URL",epg_url:"EPG URL",host:"सर्वर / होस्ट",user:"उपयोगकर्ता नाम",pass:"पासवर्ड",portal:"पोर्टल URL",mac:"MAC पता",port:"पोर्ट",token:"टोकन",pvr_type:"ट्यूनर प्रकार",smart:"स्मार्ट समूह पार्सिंग",opt:"(वैकल्पिक)",def:"(डिफ़ॉल्ट)",err_code:"अमान्य या समाप्त कोड।",err_req:"कृपया आवश्यक फ़ील्ड भरें।",err_net:"कनेक्शन त्रुटि — पुनः प्रयास करें।"}},
+id:{ui:{title:"— Kirim ke Perangkat",subtitle:"Masukkan kode 6 digit yang ditampilkan di TV Anda, isi data daftar, lalu kirim — formulir di TV langsung terisi.",code_label:"Kode yang tampil di TV",type_label:"Pilih jenis daftar",form_label:"Masukkan data",connect:"Hubungkan",send:"Kirim ke Perangkat",sent_ok:"Terkirim! Kolom di TV sudah terisi.",sent_hint:"Di TV tekan \"Konfirmasi\" untuk menyimpan daftar.",again:"Kirim kode lain",left:"Sisa waktu: ~{m} mnt"},
+L:{name:"Nama sumber",m3u_url:"URL M3U",epg_url:"URL EPG",host:"Server / Host",user:"Nama pengguna",pass:"Kata sandi",portal:"URL portal",mac:"Alamat MAC",port:"Port",token:"Token",pvr_type:"Jenis tuner",smart:"Penguraian grup pintar",opt:"(opsional)",def:"(bawaan)",err_code:"Kode tidak valid atau kedaluwarsa.",err_req:"Isi kolom yang wajib.",err_net:"Kesalahan koneksi — coba lagi."}},
+ms:{ui:{title:"— Hantar ke Peranti",subtitle:"Masukkan kod 6 digit yang dipaparkan pada TV anda, isi maklumat senarai dan hantar — borang pada TV terisi serta-merta.",code_label:"Kod yang dipaparkan pada TV",type_label:"Pilih jenis senarai",form_label:"Masukkan maklumat",connect:"Sambung",send:"Hantar ke Peranti",sent_ok:"Dihantar! Medan pada TV telah diisi.",sent_hint:"Pada TV tekan \"Sahkan\" untuk menyimpan senarai.",again:"Hantar kod lain",left:"Masa berbaki: ~{m} min"},
+L:{name:"Nama sumber",m3u_url:"URL M3U",epg_url:"URL EPG",host:"Pelayan / Host",user:"Nama pengguna",pass:"Kata laluan",portal:"URL portal",mac:"Alamat MAC",port:"Port",token:"Token",pvr_type:"Jenis penala",smart:"Penghuraian kumpulan pintar",opt:"(pilihan)",def:"(lalai)",err_code:"Kod tidak sah atau tamat tempoh.",err_req:"Sila isi medan wajib.",err_net:"Ralat sambungan — cuba lagi."}},
+vi:{ui:{title:"— Gửi tới thiết bị",subtitle:"Nhập mã 6 số hiển thị trên TV của bạn, điền thông tin danh sách rồi gửi — biểu mẫu trên TV sẽ được điền ngay.",code_label:"Mã hiển thị trên TV",type_label:"Chọn loại danh sách",form_label:"Nhập thông tin",connect:"Kết nối",send:"Gửi tới thiết bị",sent_ok:"Đã gửi! Các trường trên TV đã được điền.",sent_hint:"Trên TV nhấn \"Xác nhận\" để lưu danh sách.",again:"Gửi mã khác",left:"Còn lại: ~{m} phút"},
+L:{name:"Tên nguồn",m3u_url:"URL M3U",epg_url:"URL EPG",host:"Máy chủ / Host",user:"Tên người dùng",pass:"Mật khẩu",portal:"URL portal",mac:"Địa chỉ MAC",port:"Cổng",token:"Token",pvr_type:"Loại tuner",smart:"Phân tích nhóm thông minh",opt:"(tùy chọn)",def:"(mặc định)",err_code:"Mã không hợp lệ hoặc đã hết hạn.",err_req:"Vui lòng điền các trường bắt buộc.",err_net:"Lỗi kết nối — hãy thử lại."}},
+th:{ui:{title:"— ส่งไปยังอุปกรณ์",subtitle:"ใส่รหัส 6 หลักที่แสดงบนทีวีของคุณ กรอกข้อมูลรายการแล้วส่ง — ฟอร์มบนทีวีจะถูกกรอกทันที",code_label:"รหัสที่แสดงบนทีวี",type_label:"เลือกประเภทรายการ",form_label:"กรอกข้อมูล",connect:"เชื่อมต่อ",send:"ส่งไปยังอุปกรณ์",sent_ok:"ส่งแล้ว! ช่องบนทีวีถูกกรอกแล้ว",sent_hint:"บนทีวีกด \"ยืนยัน\" เพื่อบันทึกรายการ",again:"ส่งรหัสอื่น",left:"เวลาที่เหลือ: ~{m} นาที"},
+L:{name:"ชื่อแหล่งที่มา",m3u_url:"URL M3U",epg_url:"URL EPG",host:"เซิร์ฟเวอร์ / โฮสต์",user:"ชื่อผู้ใช้",pass:"รหัสผ่าน",portal:"URL พอร์ทัล",mac:"ที่อยู่ MAC",port:"พอร์ต",token:"โทเคน",pvr_type:"ประเภทจูนเนอร์",smart:"แยกกลุ่มอัจฉริยะ",opt:"(ไม่บังคับ)",def:"(ค่าเริ่มต้น)",err_code:"รหัสไม่ถูกต้องหรือหมดอายุ",err_req:"กรุณากรอกช่องที่จำเป็น",err_net:"การเชื่อมต่อผิดพลาด — ลองอีกครั้ง"}},
+ko:{ui:{title:"— 기기로 보내기",subtitle:"TV에 표시된 6자리 코드를 입력하고 목록 정보를 채운 뒤 보내세요 — TV의 폼이 즉시 채워집니다.",code_label:"TV에 표시된 코드",type_label:"목록 유형 선택",form_label:"정보 입력",connect:"연결",send:"기기로 보내기",sent_ok:"전송됨! TV의 필드가 채워졌습니다.",sent_hint:"TV에서 \"확인\"을 눌러 목록을 저장하세요.",again:"다른 코드 보내기",left:"남은 시간: ~{m}분"},
+L:{name:"소스 이름",m3u_url:"M3U URL",epg_url:"EPG URL",host:"서버 / 호스트",user:"사용자 이름",pass:"비밀번호",portal:"포털 URL",mac:"MAC 주소",port:"포트",token:"토큰",pvr_type:"튜너 유형",smart:"스마트 그룹 파싱",opt:"(선택 사항)",def:"(기본값)",err_code:"코드가 올바르지 않거나 만료되었습니다.",err_req:"필수 항목을 입력하세요.",err_net:"연결 오류 — 다시 시도하세요."}},
+ja:{ui:{title:"— デバイスへ送信",subtitle:"テレビに表示された6桁のコードを入力し、リスト情報を入力して送信すると、テレビ側のフォームに即座に反映されます。",code_label:"テレビに表示されたコード",type_label:"リストの種類を選択",form_label:"情報を入力",connect:"接続",send:"デバイスへ送信",sent_ok:"送信しました！テレビのフィールドが入力されました。",sent_hint:"テレビで「確認」を押してリストを保存してください。",again:"別のコードで送信",left:"残り時間: 約{m}分"},
+L:{name:"ソース名",m3u_url:"M3U URL",epg_url:"EPG URL",host:"サーバー / ホスト",user:"ユーザー名",pass:"パスワード",portal:"ポータルURL",mac:"MACアドレス",port:"ポート",token:"トークン",pvr_type:"チューナータイプ",smart:"スマートグループ解析",opt:"(任意)",def:"(デフォルト)",err_code:"コードが無効または期限切れです。",err_req:"必須項目を入力してください。",err_net:"接続エラー — 再試行してください。"}},
+zh:{ui:{title:"— 发送到设备",subtitle:"输入电视上显示的 6 位代码，填写列表信息后发送 —— 电视上的表单会立即填好。",code_label:"电视上显示的代码",type_label:"选择列表类型",form_label:"填写信息",connect:"连接",send:"发送到设备",sent_ok:"已发送！电视上的字段已填写。",sent_hint:"在电视上按\"确认\"保存列表。",again:"发送其他代码",left:"剩余时间：约{m}分钟"},
+L:{name:"来源名称",m3u_url:"M3U 网址",epg_url:"EPG 网址",host:"服务器 / 主机",user:"用户名",pass:"密码",portal:"门户网址",mac:"MAC 地址",port:"端口",token:"令牌",pvr_type:"调谐器类型",smart:"智能分组解析",opt:"(可选)",def:"(默认)",err_code:"代码无效或已过期。",err_req:"请填写必填项。",err_net:"连接错误 — 请重试。"}},
+sv:{ui:{title:"— Skicka till enhet",subtitle:"Ange den 6-siffriga kod som visas på din TV, fyll i listuppgifterna och skicka — formuläret på TV:n fylls direkt.",code_label:"Kod som visas på TV:n",type_label:"Välj listtyp",form_label:"Ange uppgifter",connect:"Anslut",send:"Skicka till enhet",sent_ok:"Skickat! Fälten på TV:n har fyllts i.",sent_hint:"På TV:n tryck \"Bekräfta\" för att spara listan.",again:"Skicka annan kod",left:"Tid kvar: ~{m} min"},
+L:{name:"Källnamn",m3u_url:"M3U-URL",epg_url:"EPG-URL",host:"Server / Värd",user:"Användarnamn",pass:"Lösenord",portal:"Portal-URL",mac:"MAC-adress",port:"Port",token:"Token",pvr_type:"Tunertyp",smart:"Smart grupptolkning",opt:"(valfritt)",def:"(standard)",err_code:"Ogiltig eller utgången kod.",err_req:"Fyll i obligatoriska fält.",err_net:"Anslutningsfel — försök igen."}},
+};
+
+const I = I18N[LANG] || I18N.en;
+const U = I.ui, L = I.L;
+
+// UI metinlerini dile uygula
+document.querySelectorAll('[data-t]').forEach(el => {
+  const k = el.dataset.t;
+  if (U[k]) el.textContent = U[k];
+});
+document.documentElement.lang = LANG;
+if (['ar','fa'].includes(LANG)) document.documentElement.dir = 'rtl';
 
 const T = {
-  m3u:      {label:'M3U Listesi', fields:[
-    {k:'name', t:'name', ph:'Ana Liste'},
-    {k:'url', t:'m3u_url', ph:'http://…/liste.m3u', req:true},
+  m3u:      {label:'M3U', fields:[
+    {k:'name', t:'name', phL:'name'},
+    {k:'url', t:'m3u_url', ph:'http://…/list.m3u', req:true},
     {k:'smartGroupParsing', t:'smart', checkbox:true}]},
   xtream:   {label:'Xtream Code', fields:[
-    {k:'name', t:'name', ph:'Xtream Liste'},
-    {k:'host', t:'host', ph:'http://sunucu:8080', req:true},
-    {k:'username', t:'user', ph:'kullanıcı', req:true},
-    {k:'password', t:'pass', ph:'şifre', type:'password'}]},
+    {k:'name', t:'name', phL:'name'},
+    {k:'host', t:'host', ph:'http://server:8080', req:true},
+    {k:'username', t:'user', phL:'user', req:true},
+    {k:'password', t:'pass', phL:'pass', type:'password'}]},
   stalker:  {label:'Stalker Portal', fields:[
-    {k:'name', t:'name', ph:'Portal'},
+    {k:'name', t:'name', phL:'name'},
     {k:'host', t:'portal', ph:'http://portal/c', req:true},
     {k:'mac', t:'mac', ph:'00:1A:79:XX:XX:XX', req:true},
-    {k:'username', t:'login_opt', ph:'(opsiyonel)'},
-    {k:'password', t:'pass_opt', ph:'(opsiyonel)', type:'password'}]},
+    {k:'username', t:'user', opt:true, phL:'user'},
+    {k:'password', t:'pass', opt:true, phL:'pass', type:'password'}]},
   pvr:      {label:'PVR / Tuner', fields:[
-    {k:'name', t:'name', ph:'TV Tuner'},
+    {k:'name', t:'name', phL:'name'},
     {k:'pvrType', t:'pvr_type', select:['tvheadend','hdhomerun','enigma2']},
     {k:'host', t:'host', ph:'192.168.1.50', req:true},
-    {k:'port', t:'port', ph:'(varsayılan)', num:true},
-    {k:'username', t:'user_opt', ph:'(opsiyonel)'},
-    {k:'password', t:'pass_opt', ph:'(opsiyonel)', type:'password'}]},
+    {k:'port', t:'port', phL:'def', num:true},
+    {k:'username', t:'user', opt:true, phL:'user'},
+    {k:'password', t:'pass', opt:true, phL:'pass', type:'password'}]},
   jellyfin: {label:'Jellyfin', fields:[
-    {k:'name', t:'name', ph:'Jellyfin'},
-    {k:'host', t:'host', ph:'http://sunucu veya 192.168.1.50', req:true},
+    {k:'name', t:'name', phL:'name'},
+    {k:'host', t:'host', ph:'http://server or 192.168.1.50', req:true},
     {k:'port', t:'port', ph:'8096', num:true},
-    {k:'username', t:'user', ph:'kullanıcı', req:true},
-    {k:'password', t:'pass_opt', ph:'(boş olabilir)', type:'password'}]},
+    {k:'username', t:'user', phL:'user', req:true},
+    {k:'password', t:'pass', opt:true, phL:'pass', type:'password'}]},
   plex:     {label:'Plex', fields:[
-    {k:'name', t:'name', ph:'Plex'},
-    {k:'host', t:'host', ph:'http://sunucu veya 192.168.1.50', req:true},
+    {k:'name', t:'name', phL:'name'},
+    {k:'host', t:'host', ph:'http://server or 192.168.1.50', req:true},
     {k:'port', t:'port', ph:'32400', num:true},
-    {k:'token', t:'token', ph:'X-Plex-Token', req:true}]},
+    {k:'token', t:'token', phL:'token', req:true}]},
   epg:      {label:'EPG (XMLTV)', fields:[
-    {k:'name', t:'name', ph:'EPG Kaynağı'},
-    {k:'url', t:'epg_url', ph:'http://…/epg.xml veya .gz', req:true}]},
+    {k:'name', t:'name', phL:'name'},
+    {k:'url', t:'epg_url', ph:'http://…/epg.xml(.gz)', req:true}]},
 };
-
-const L = {
-  name:'Kaynak Adı', m3u_url:'M3U URL', epg_url:'EPG URL', host:'Sunucu / Host',
-  user:'Kullanıcı Adı', pass:'Şifre', portal:'Portal URL',
-  mac:'MAC Adresi', login_opt:'Login (opsiyonel)', pass_opt:'Şifre (opsiyonel)',
-  user_opt:'Kullanıcı (opsiyonel)', port:'Port', token:'Token',
-  pvr_type:'Tuner Türü', smart:'Akıllı grup ayrıştırma',
-  err_code:'Kod geçersiz veya süresi dolmuş.',
-  err_req:'Lütfen zorunlu alanları doldurun.',
-  err_net:'Bağlantı hatası — tekrar deneyin.',
-};
-if (!TR) Object.assign(L, {
-  name:'Source Name', m3u_url:'M3U URL', epg_url:'EPG URL', host:'Server / Host',
-  user:'Username', pass:'Password', portal:'Portal URL',
-  mac:'MAC Address', login_opt:'Login (optional)', pass_opt:'Password (optional)',
-  user_opt:'Username (optional)', port:'Port', token:'Token',
-  pvr_type:'Tuner Type', smart:'Smart group parsing',
-  err_code:'Invalid or expired code.',
-  err_req:'Please fill the required fields.',
-  err_net:'Connection error — please retry.',
-});
 
 const $ = id => document.getElementById(id);
 const codeInput = $('codeInput'), codeErr = $('codeErr'),
@@ -227,7 +269,7 @@ async function connect() {
       return;
     }
     const left = Math.ceil((snap.data().expiresAt.toMillis()-Date.now())/60000);
-    $('expireHint').textContent = (TR ? 'Kalan süre: ~' : 'Time left: ~') + left + (TR ? ' dk' : ' min');
+    $('expireHint').textContent = U.left.replace('{m}', left);
     cardType.classList.remove('hidden');
     buildForm();
     cardForm.classList.remove('hidden');
@@ -258,13 +300,14 @@ function buildForm() {
   formFields.innerHTML = '';
   formErr.classList.add('hidden');
   T[activeType].fields.forEach(f => {
+    const labTxt = L[f.t] + (f.opt ? ' ' + L.opt : '');
     const lab = document.createElement('label');
-    lab.textContent = L[f.t] + (f.req ? ' *' : '');
+    lab.textContent = labTxt + (f.req ? ' *' : '');
     formFields.appendChild(lab);
     if (f.checkbox) {
       const c = document.createElement('label');
       c.className = 'check';
-      c.innerHTML = '<input type="checkbox" id="f_'+f.k+'"> ' + L[f.t];
+      c.innerHTML = '<input type="checkbox" id="f_'+f.k+'"> ' + labTxt;
       lab.remove();
       formFields.appendChild(c);
       return;
@@ -280,7 +323,7 @@ function buildForm() {
     } else {
       el = document.createElement('input');
       el.type = f.type || 'text';
-      el.placeholder = f.ph || '';
+      el.placeholder = f.phL ? L[f.phL] : (f.ph || '');
       if (f.num) el.inputMode = 'numeric';
     }
     el.id = 'f_' + f.k;
