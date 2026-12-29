@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TiviEase Go — Cihaza Gönder</title>
+<style>
+  :root{
+    --bg:#0d1117; --card:#161b22; --border:#30363d; --accent:#2196F3;
+    --text:#e6edf3; --muted:#8b949e; --ok:#4ade80; --err:#f87171;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--text);min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    display:flex;justify-content:center;padding:24px 14px;
+  }
+  .wrap{width:100%;max-width:560px}
+  h1{font-size:20px;display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  h1 .logo{color:var(--accent)}
+  .sub{color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:22px}
+  .card{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:12px;padding:20px;margin-bottom:16px;
+  }
+  label{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px}
+  label:first-child{margin-top:0}
+  input,select{
+    width:100%;background:#0d1117;border:1px solid var(--border);
+    border-radius:8px;color:var(--text);font-size:15px;padding:11px 12px;
+    outline:none;
+  }
+  input:focus,select:focus{border-color:var(--accent)}
+  input.code{
+    font-size:30px;font-weight:800;letter-spacing:8px;text-align:center;
+    font-variant-numeric:tabular-nums;
+  }
+  button{
+    width:100%;margin-top:18px;background:var(--accent);color:#fff;
+    border:0;border-radius:8px;font-size:15px;font-weight:700;
+    padding:13px;cursor:pointer;
+  }
+  button:disabled{background:#2d333b;color:var(--muted);cursor:not-allowed}
+  button.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+  .types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+  .type-btn{
+    margin:0;padding:11px 6px;background:#0d1117;border:1px solid var(--border);
+    border-radius:8px;color:var(--text);font-size:12.5px;font-weight:600;
+    cursor:pointer;text-align:center;
+  }
+  .type-btn.active{border-color:var(--accent);background:rgba(33,150,243,.15);color:var(--accent)}
+  .msg{font-size:13px;margin-top:14px;line-height:1.5}
+  .msg.err{color:var(--err)}
+  .msg.ok{color:var(--ok)}
+  .hint{color:var(--muted);font-size:11px;margin-top:6px}
+  .row2{display:grid;grid-template-columns:1fr 110px;gap:8px}
+  .hidden{display:none}
+  .step-num{
+    display:inline-block;background:var(--accent);color:#fff;border-radius:50%;
+    width:20px;height:20px;line-height:20px;text-align:center;font-size:11px;
+    font-weight:700;margin-right:6px;
+  }
+  .check{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;cursor:pointer}
+  .check input{width:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="logo">📺</span> TiviEase Go <span data-t="title">— Cihaza Gönder</span></h1>
+  <p class="sub" data-t="subtitle">
+    Televizyonunuzda gösterilen 6 haneli kodu girin, oynatma listesi
+    bilgilerini doldurun ve cihaza gönderin — TV'deki form anında dolar.
+  </p>
+
+  <!-- Adım 1: kod -->
+  <div class="card" id="cardCode">
+    <label><span class="step-num">1</span><span data-t="code_label">TV'de gösterilen kod</span></label>
+    <input id="codeInput" class="code" inputmode="numeric" maxlength="7"
+           placeholder="123-456" autocomplete="off">
+    <div class="msg err hidden" id="codeErr"></div>
+    <button id="connectBtn" data-t="connect">Bağlan</button>
+  </div>
+
+  <!-- Adım 2: tip seçimi -->
+  <div class="card hidden" id="cardType">
+    <label><span class="step-num">2</span><span data-t="type_label">Liste türü seçin</span></label>
+    <div class="types" id="typeGrid"></div>
+    <div class="hint" id="expireHint"></div>
+  </div>
+
+  <!-- Adım 3: form -->
+  <div class="card hidden" id="cardForm">
+    <label><span class="step-num">3</span><span data-t="form_label" id="formTitle">Bilgileri girin</span></label>
+    <div id="formFields"></div>
+    <div class="msg err hidden" id="formErr"></div>
+    <button id="sendBtn" data-t="send">Cihaza Gönder</button>
+  </div>
+
+  <!-- Başarı -->
+  <div class="card hidden" id="cardDone" style="text-align:center">
+    <div style="font-size:44px">✅</div>
+    <div class="msg ok" data-t="sent_ok" style="margin-top:8px">
+      Gönderildi! Bilgiler TV'deki forma dolduruldu.
+    </div>
+    <div class="hint" data-t="sent_hint">
+      TV'de "Onayla"ya basarak listeyi kaydedin.
+    </div>
+    <button class="ghost" id="againBtn" data-t="again">Başka kod ile gönder</button>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyA1NblLW1yZ-F6vqiXwZodYbZnZH4Gt-gw",
+  authDomain: "tivi-ease-go.firebaseapp.com",
+  projectId: "tivi-ease-go",
+  storageBucket: "tivi-ease-go.firebasestorage.app",
+  messagingSenderId: "639151331620",
+  appId: "1:639151331620:web:c9e7c09f82193341343bb1"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+const TR = navigator.language && navigator.language.toLowerCase().startsWith('tr');
+
+const T = {
+  m3u:      {label:'M3U Listesi', fields:[
+    {k:'name', t:'name', ph:'Ana Liste'},
+    {k:'url', t:'m3u_url', ph:'http://…/liste.m3u', req:true},
+    {k:'smartGroupParsing', t:'smart', checkbox:true}]},
+  xtream:   {label:'Xtream Code', fields:[
+    {k:'name', t:'name', ph:'Xtream Liste'},
+    {k:'host', t:'host', ph:'http://sunucu:8080', req:true},
+    {k:'username', t:'user', ph:'kullanıcı', req:true},
+    {k:'password', t:'pass', ph:'şifre', type:'password'}]},
+  stalker:  {label:'Stalker Portal', fields:[
+    {k:'name', t:'name', ph:'Portal'},
+    {k:'host', t:'portal', ph:'http://portal/c', req:true},
+    {k:'mac', t:'mac', ph:'00:1A:79:XX:XX:XX', req:true},
+    {k:'username', t:'login_opt', ph:'(opsiyonel)'},
+    {k:'password', t:'pass_opt', ph:'(opsiyonel)', type:'password'}]},
+  pvr:      {label:'PVR / Tuner', fields:[
+    {k:'name', t:'name', ph:'TV Tuner'},
+    {k:'pvrType', t:'pvr_type', select:['tvheadend','hdhomerun','enigma2']},
+    {k:'host', t:'host', ph:'192.168.1.50', req:true},
+    {k:'port', t:'port', ph:'(varsayılan)', num:true},
+    {k:'username', t:'user_opt', ph:'(opsiyonel)'},
+    {k:'password', t:'pass_opt', ph:'(opsiyonel)', type:'password'}]},
+  jellyfin: {label:'Jellyfin', fields:[
+    {k:'name', t:'name', ph:'Jellyfin'},
+    {k:'host', t:'host', ph:'http://sunucu veya 192.168.1.50', req:true},
+    {k:'port', t:'port', ph:'8096', num:true},
+    {k:'username', t:'user', ph:'kullanıcı', req:true},
+    {k:'password', t:'pass_opt', ph:'(boş olabilir)', type:'password'}]},
+  plex:     {label:'Plex', fields:[
+    {k:'name', t:'name', ph:'Plex'},
+    {k:'host', t:'host', ph:'http://sunucu veya 192.168.1.50', req:true},
+    {k:'port', t:'port', ph:'32400', num:true},
+    {k:'token', t:'token', ph:'X-Plex-Token', req:true}]},
+};
+
+const L = {
+  name:'Kaynak Adı', m3u_url:'M3U URL', host:'Sunucu / Host',
+  user:'Kullanıcı Adı', pass:'Şifre', portal:'Portal URL',
+  mac:'MAC Adresi', login_opt:'Login (opsiyonel)', pass_opt:'Şifre (opsiyonel)',
+  user_opt:'Kullanıcı (opsiyonel)', port:'Port', token:'Token',
+  pvr_type:'Tuner Türü', smart:'Akıllı grup ayrıştırma',
+  err_code:'Kod geçersiz veya süresi dolmuş.',
+  err_req:'Lütfen zorunlu alanları doldurun.',
+  err_net:'Bağlantı hatası — tekrar deneyin.',
+};
+if (!TR) Object.assign(L, {
+  name:'Source Name', m3u_url:'M3U URL', host:'Server / Host',
+  user:'Username', pass:'Password', portal:'Portal URL',
+  mac:'MAC Address', login_opt:'Login (optional)', pass_opt:'Password (optional)',
+  user_opt:'Username (optional)', port:'Port', token:'Token',
+  pvr_type:'Tuner Type', smart:'Smart group parsing',
+  err_code:'Invalid or expired code.',
+  err_req:'Please fill the required fields.',
+  err_net:'Connection error — please retry.',
+});
+
+const $ = id => document.getElementById(id);
+const codeInput = $('codeInput'), codeErr = $('codeErr'),
+      cardType = $('cardType'), cardForm = $('cardForm'),
+      cardDone = $('cardDone'), formFields = $('formFields'),
+      formErr = $('formErr'), sendBtn = $('sendBtn');
+
+let sessionRef = null, activeType = 'm3u';
+
+// Kod biçimlendirme: rakamlar → XXX-XXX
+codeInput.addEventListener('input', () => {
+  const d = codeInput.value.replace(/\D/g,'').slice(0,6);
+  codeInput.value = d.length > 3 ? d.slice(0,3)+'-'+d.slice(3) : d;
+});
+
+// ?code= ön-doldurma
+const q = new URLSearchParams(location.search).get('code');
+if (q) {
+  const d = q.replace(/\D/g,'').slice(0,6);
+  codeInput.value = d.length > 3 ? d.slice(0,3)+'-'+d.slice(3) : d;
+  if (d.length === 6) connect();
+}
+
+async function connect() {
+  const digits = codeInput.value.replace(/\D/g,'');
+  codeErr.classList.add('hidden');
+  if (digits.length !== 6) {
+    codeErr.textContent = L.err_code; codeErr.classList.remove('hidden'); return;
+  }
+  $('connectBtn').disabled = true;
+  try {
+    sessionRef = db.collection('send_sessions').doc(digits);
+    const snap = await sessionRef.get();
+    const ok = snap.exists
+      && snap.data().status === 'waiting'
+      && snap.data().expiresAt.toMillis() > Date.now();
+    if (!ok) {
+      sessionRef = null;
+      codeErr.textContent = L.err_code; codeErr.classList.remove('hidden');
+      $('connectBtn').disabled = false;
+      return;
+    }
+    const left = Math.ceil((snap.data().expiresAt.toMillis()-Date.now())/60000);
+    $('expireHint').textContent = (TR ? 'Kalan süre: ~' : 'Time left: ~') + left + (TR ? ' dk' : ' min');
+    cardType.classList.remove('hidden');
+    buildForm();
+    cardForm.classList.remove('hidden');
+  } catch(e) {
+    codeErr.textContent = L.err_net; codeErr.classList.remove('hidden');
+  }
+  $('connectBtn').disabled = false;
+}
+
+$('connectBtn').onclick = connect;
+
+// Tip kartları
+const grid = $('typeGrid');
+Object.keys(T).forEach(key => {
+  const b = document.createElement('button');
+  b.className = 'type-btn' + (key === activeType ? ' active' : '');
+  b.textContent = T[key].label;
+  b.onclick = () => {
+    activeType = key;
+    grid.querySelectorAll('.type-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    buildForm();
+  };
+  grid.appendChild(b);
+});
+
+function buildForm() {
+  formFields.innerHTML = '';
+  formErr.classList.add('hidden');
+  T[activeType].fields.forEach(f => {
+    const lab = document.createElement('label');
+    lab.textContent = L[f.t] + (f.req ? ' *' : '');
+    formFields.appendChild(lab);
+    if (f.checkbox) {
+      const c = document.createElement('label');
+      c.className = 'check';
+      c.innerHTML = '<input type="checkbox" id="f_'+f.k+'"> ' + L[f.t];
+      lab.remove();
+      formFields.appendChild(c);
+      return;
+    }
+    let el;
+    if (f.select) {
+      el = document.createElement('select');
+      f.select.forEach(o => {
+        const op = document.createElement('option');
+        op.value = o; op.textContent = o;
+        el.appendChild(op);
+      });
+    } else {
+      el = document.createElement('input');
+      el.type = f.type || 'text';
+      el.placeholder = f.ph || '';
+      if (f.num) el.inputMode = 'numeric';
+    }
+    el.id = 'f_' + f.k;
+    formFields.appendChild(el);
+  });
+}
+
+async function send() {
+  formErr.classList.add('hidden');
+  const payload = {type: activeType};
+  let missing = false;
+  T[activeType].fields.forEach(f => {
+    const el = $('f_'+f.k);
+    const v = f.checkbox ? el.checked : el.value.trim();
+    if (f.req && !f.checkbox && !v) missing = true;
+    payload[f.k] = v;
+  });
+  if (missing) {
+    formErr.textContent = L.err_req; formErr.classList.remove('hidden'); return;
+  }
+  sendBtn.disabled = true;
+  try {
+    await sessionRef.update({
+      status: 'sent',
+      sentAt: firebase.firestore.FieldValue.serverTimestamp(),
+      payload: payload,
+    });
+    cardType.classList.add('hidden');
+    cardForm.classList.add('hidden');
+    cardDone.classList.remove('hidden');
+  } catch(e) {
+    formErr.textContent = L.err_net; formErr.classList.remove('hidden');
+  }
+  sendBtn.disabled = false;
+}
+
+sendBtn.onclick = send;
+$('againBtn').onclick = () => {
+  sessionRef = null;
+  cardDone.classList.add('hidden');
+  codeInput.value = '';
+  codeInput.focus();
+};
+</script>
+</body>
+</html>
